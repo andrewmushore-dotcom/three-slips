@@ -103,13 +103,15 @@ def search(legs):
 
 
 def make_slips(legs):
-    strict, loose = search([x for x in legs if x["edge"] >= 0]), search(legs)
-    out = []
+    """One slip per target. A match is used in only one slip, so a single bad result can't sink all three."""
+    out, used = [], set()
     for name, _, _ in TARGETS:
-        s = strict.get(name)
+        free = [x for x in legs if x["event"] not in used]
+        s = search([x for x in free if x["edge"] >= 0]).get(name)
         ok = bool(s and s["odds"] * s["chance"] - 1 >= MIN_SLIP_EDGE)
-        s = s if ok else loose.get(name)
+        s = s if ok else search(free).get(name) or search(legs).get(name)
         if s:
+            used |= {x["event"] for x in s["legs"]}
             out.append({**s, "value": ok, "edge": round(s["odds"] * s["chance"] - 1, 4), "odds": round(s["odds"], 2),
                         "chance": round(s["chance"], 4), "status": "open"})
     return out
