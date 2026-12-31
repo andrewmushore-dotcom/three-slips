@@ -125,7 +125,7 @@ def pick(db, now):
 
 
 def check(db, now):
-    live = [s for w in db["weeks"] for s in w["slips"] if s["status"] == "open"]
+    live = [s for w in db["weeks"] for s in w["slips"] if any("result" not in x for x in s["legs"])]   # lost slips too, so every leg gets a result
     legs = [x for s in live for x in s["legs"] if "result" not in x]
     if any(ts(x["kickoff"]) > now for x in legs):   # latest fair price before kickoff
         info = feed_info()
@@ -146,7 +146,7 @@ def check(db, now):
                     x["result"] = "void"
     for s in live:
         engine.settle(s)
-    print(len(live), "slips were open,", sum(s["status"] == "open" for s in live), "still are")
+    print(len(live), "slips needed results,", sum(any("result" not in x for x in s["legs"]) for s in live), "still do")
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
+import altair as alt
 import streamlit as st
 from engine import MIN_SLIP_EDGE, TYPES
 
@@ -31,7 +32,25 @@ def card(s, made):
             st.write(f"At {mine:.2f}, expected return is **{money(e * 100)}** per \\$100. " + ("Passes." if e >= MIN_SLIP_EDGE else "Doesn't pass."))
 
 
+STAKE = 10
+cash = lambda v: f"{'−' if v < -0.004 else '+' if v > 0.004 else ''}${abs(v):.2f}"
+plural = lambda n, w: f"{n} {w}{'' if n == 1 else 's'}"
+ended = lambda s: max(x["kickoff"] for x in s["legs"])
+slips = [{**s, "made": w["made"]} for w in weeks for s in w["slips"]]
+
+
+def totals(done):
+    profit = sum(s["returned"] - 1 for s in done) * STAKE
+    spread = sum(s["chance"] * (1 - s["chance"]) * s["odds"] ** 2 for s in done) ** 0.5
+    return {"profit": profit, "roi": profit / (len(done) * STAKE) * 100, "won": sum(s["status"] == "won" for s in done),
+            "expected": sum(s["chance"] for s in done), "luck": 1.96 * spread * STAKE}
+
+
 st.title("Three slips a week, priced at bet365")
+settled = [s for s in slips if s["status"] in ("won", "lost")]
+if settled:
+    t = totals(settled)
+    st.write(f"**Record so far:** {t['won']} of {plural(len(settled), 'slip')} won, {cash(t['profit'])} at ${STAKE} a slip. Details are in the Record tab.".replace("$", "\\$"))
 now, rec, how = st.tabs(["This week", "Record", "How it works"])
 with now:
     if not weeks:
@@ -49,33 +68,62 @@ with now:
             st.dataframe([{"Bet": x["label"], "Match": f"{x['home']} v {x['away']}", "Type": TYPES[x["type"]], "bet365": f"{x['odds']:.2f}",
                            "Fair price": f"{1 / x['chance']:.2f}", "Return per $100": f"+${x['edge'] * 100:.2f}"} for x in w["best"]], hide_index=True, width="stretch")
 with rec:
-    slips = [s for w in weeks for s in w["slips"]]
-    for title, group in (("Slips that passed the value test", [s for s in slips if s["value"]]), ("For-fun slips", [s for s in slips if not s["value"]])):
-        st.subheader(title)
-        done = [s for s in group if s["status"] in ("won", "lost")]
+    st.write("Every slip is saved when it's made and never changed. Results are filled in automatically after the matches.")
+    if not slips:
+        st.info("The record starts with the first slips.")
+    else:
+        view = st.radio("Show", ["All slips", "Passed the value test", "For fun only"], horizontal=True)
+        group = [s for s in slips if view == "All slips" or s["value"] == (view == "Passed the value test")]
+        done = sorted((s for s in group if s["status"] in ("won", "lost")), key=ended)
+        waiting = sum(s["status"] == "open" for s in group)
         if not done:
-            st.write("No settled slips yet.")
-            continue
-        profit = sum(s["returned"] for s in done) - len(done)
-        a, b, c = st.columns(3)
-        a.metric("Won", f"{sum(s['status'] == 'won' for s in done)} of {len(done)}")
-        b.metric("Wins expected", f"{sum(s['chance'] for s in done):.1f}")
-        c.metric("Profit at $10 a slip", f"{'−' if profit < 0 else ''}${abs(profit) * 10:.2f}")
-    legs = list({(x["event"], x["market"], x["outcome"]): x for s in slips for x in s["legs"]}.values())
-    rows = []
-    for t, name in TYPES.items():
-        d = [x for x in legs if x["type"] == t and x.get("result") in ("won", "lost")]
-        late = [x for x in legs if x["type"] == t and "late_chance" in x]
-        if d or late:
-            rows.append({"Bet type": name, "Legs settled": len(d), "Won": sum(x["result"] == "won" for x in d), "Wins expected": f"{sum(x['chance'] for x in d):.1f}",
-                         "Still good value before kickoff": f"{sum(x['odds'] * x['late_chance'] > 1 for x in late)} of {len(late)}"})
-    if rows:
-        st.subheader("By bet type")
-        st.write("The last column shows whether a bet type is worth keeping sooner than wins and losses do.")
-        st.dataframe(rows, hide_index=True, width="stretch")
-    for w in weeks:
-        for s in w["slips"]:
-            st.write(f"{when(w['made'], '%b %d')}: {s['target']} at {s['odds']:.2f}, {s['status']}. " + "; ".join(x["label"] for x in s["legs"]))
+            st.info(f"No results yet. {plural(waiting, 'slip')} waiting.")
+        else:
+            t = totals(done)
+            a, b, c, d = st.columns(4)
+            a.metric(f"Profit at ${STAKE} a slip", cash(t["profit"]))
+            b.metric("Return per $100 staked", cash(t["roi"]))
+            c.metric("Slips won", f"{t['won']} of {len(done)}")
+            d.metric("Wins expected", f"{t['expected']:.1f}")
+            st.write(f"{plural(waiting, 'slip')} still waiting. Luck alone could easily move the profit by about **\\${t['luck']:.0f}** either way after this many slips, so " +
+                     ("it's **too early to judge**." if abs(t["profit"]) < t["luck"] else "this result is **bigger than luck usually explains**."))
+            run, line = 0, []
+            for i, s in enumerate(done, 1):
+                gain = (s["returned"] - 1) * STAKE
+                run += gain
+                line.append({"n": i, "Running profit": round(run, 2), "Slip": f"{s['target']} at {s['odds']:.2f}", "Result": s["status"], "This slip": cash(gain), "Finished": when(ended(s), "%b %d, %Y")})
+            st.subheader("Running profit")
+            base = alt.Chart(alt.Data(values=[{"n": 0, "Running profit": 0, "Slip": "Start", "Result": "", "This slip": "", "Finished": ""}] + line))
+            x = alt.X("n:Q", title="Slips settled", axis=alt.Axis(tickMinStep=1, grid=False, format="d"))
+            plot = base.mark_line(color="#2a78d6", strokeWidth=2).encode(x=x, y=alt.Y("Running profit:Q", title="Profit ($)"))
+            dots = base.mark_circle(color="#2a78d6", size=70).encode(x=x, y="Running profit:Q", tooltip=["Slip:N", "Result:N", "This slip:N", alt.Tooltip("Running profit:Q", format="$.2f"), "Finished:N"])
+            zero = alt.Chart(alt.Data(values=[{"y": 0}])).mark_rule(color="#8a8a86", strokeDash=[4, 4]).encode(y="y:Q")
+            st.altair_chart(zero + plot + dots, width="stretch")
+            st.subheader("By target")
+            rows = []
+            for name in ("3/1", "5/1", "10/1"):
+                g = [s for s in done if s["target"] == name]
+                if g:
+                    t = totals(g)
+                    rows.append({"Target": name, "Settled": len(g), "Won": t["won"], "Wins expected": f"{t['expected']:.1f}", "Profit": cash(t["profit"])})
+            st.dataframe(rows, hide_index=True, width="stretch")
+        legs = list({(x["event"], x["market"], x["outcome"]): x for s in group for x in s["legs"]}.values())
+        rows = []
+        for t, name in TYPES.items():
+            d = [x for x in legs if x["type"] == t and x.get("result") in ("won", "lost")]
+            late = [x for x in legs if x["type"] == t and "late_chance" in x]
+            if d or late:
+                rows.append({"Bet type": name, "Legs settled": len(d), "Won": sum(x["result"] == "won" for x in d), "Wins expected": f"{sum(x['chance'] for x in d):.1f}",
+                             "Still good value before kickoff": f"{sum(x['odds'] * x['late_chance'] > 1 for x in late)} of {len(late)}"})
+        if rows:
+            st.subheader("By bet type")
+            st.write("The last column is the best early sign. If most legs of a type are no longer good value by kickoff, the tips for that type aren't working, even if some have won.")
+            st.dataframe(rows, hide_index=True, width="stretch")
+        st.subheader("Every slip")
+        mark = {"won": "✓ ", "lost": "✗ ", "void": "(void) "}
+        st.dataframe([{"Made": when(s["made"], "%b %d, %Y"), "Target": s["target"], "Odds": f"{s['odds']:.2f}", "Test": "Passed" if s["value"] else "For fun",
+                       "Result": {"open": "Waiting", "void": "Void"}.get(s["status"], s["status"].capitalize()), "Profit": cash((s["returned"] - 1) * STAKE) if s["status"] in ("won", "lost") else "",
+                       "Legs": "; ".join(f"{mark.get(x.get('result'), '')}{x['label']} ({x['home']} v {x['away']})" for x in s["legs"])} for s in group], hide_index=True, width="stretch")
 with how:
     st.markdown("""
 - **Fair price** comes from Pinnacle's odds with its margin removed. Its prices are among the most accurate.
