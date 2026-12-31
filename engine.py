@@ -1,13 +1,41 @@
-"""Finds three single-bookmaker parlays a week. Rules match the backtest: match-winner market only,
-fair chance = Pinnacle's odds with the margin removed (average of all books if Pinnacle is missing)."""
+"""Finds three bet365 parlays a week.
+Fair chance = Pinnacle's odds with the margin removed. A leg is good when bet365 pays more than that chance deserves."""
 from itertools import combinations
-from statistics import mean
 
 TARGETS = [("3/1", 4.0, 5.0), ("5/1", 5.8, 7.5), ("10/1", 10.5, 13.0)]
 MIN_CHANCE = 0.20      # ignore longshot legs
+MIN_ODDS = 1.20        # ignore legs that add almost nothing
+MAX_EDGE = 0.08        # a bigger gap than this is usually a wrong or old price
 MIN_SLIP_EDGE = 0.03   # a "value" slip needs 3%, with no leg below fair price
-MAX_ABOVE_AVG = 1.15   # a price this far above average is probably an error
-OUTCOMES = ("home", "draw", "away")
+TYPES = {"result": "Match result", "goals": "Match goals", "btts": "Both teams to score", "team_goals": "Team goals",
+         "corners": "Match corners", "team_corners": "Team corners"}
+
+
+def kind(m):
+    """Sort a market from the feed into one of our bet types. Returns (type, team) or None."""
+    if m.get("sportId") != 10 or m.get("playerProp") or m.get("period") != "fulltime":
+        return None
+    t, name, line = m.get("marketType", ""), m.get("marketName", "").lower(), float(m.get("handicap") or 0)
+    if t == "1x2":
+        return "result", 0
+    if t == "bothteamsscore" or name == "both teams to score":
+        return "btts", 0
+    if line % 1 != 0.5:    # half lines only, so a bet can't be refunded or half won
+        return None
+    return {"totals": ("goals", 0), "teamtotals-team1": ("team_goals", 1), "teamtotals-team2": ("team_goals", 2),
+            "totals-corners": ("corners", 0), "teamtotals-corners-team1": ("team_corners", 1),
+            "teamtotals-corners-team2": ("team_corners", 2)}.get(t)
+
+
+def label(m, outcome, home, away):
+    k, team = m["kind"]
+    if k == "result":
+        return {"1": f"{home} to win", "X": "Draw", "2": f"{away} to win"}.get(outcome)
+    if k == "btts":
+        return f"Both teams to score: {outcome.lower()}"
+    unit = "corners" if "corners" in k else "goals"
+    line = f"{outcome.lower()} {m['line']:g} {unit}"
+    return f"{home if team == 1 else away} {line}" if team else line.capitalize()
 
 
 def fair(odds):
@@ -22,51 +50,47 @@ def fair(odds):
     return [(1 / o) ** lo for o in odds]
 
 
-def parse(event):
-    """One Odds API event -> {book key: [home, draw, away]}."""
-    books = {}
-    for b in event.get("bookmakers", []):
-        for m in b.get("markets", []):
-            if m.get("key") != "h2h":
-                continue
-            p = {o["name"]: float(o["price"]) for o in m["outcomes"]}
-            row = [p.get(event["home_team"]), p.get("Draw"), p.get(event["away_team"])]
-            if all(x and x > 1 for x in row) and 0.97 < sum(1 / x for x in row) < 1.25:
-                books[b["key"]] = row
-    return books
+def fair_market(prices, outcomes):
+    """{outcome id: fair chance}, or {} if Pinnacle doesn't price every side sensibly."""
+    if any(o not in prices for o in outcomes):
+        return {}
+    odds = [prices[o] for o in outcomes]
+    return dict(zip(outcomes, fair(odds))) if 0.99 < sum(1 / x for x in odds) < 1.20 else {}
 
 
-def reference(books):
-    """Fair chances and average odds for a match, or None if too few prices."""
-    if len(books) < 4:
-        return None
-    avg = [mean(b[i] for b in books.values()) for i in range(3)]
-    sharp = "pinnacle" in books
-    return {"p": fair(books["pinnacle"] if sharp else avg), "avg": avg, "sharp": sharp}
-
-
-def candidates(events, book):
+def candidates(fixtures, soft, sharp, markets):
     legs = []
-    for e in events:
-        books = parse(e)
-        ref = reference(books)
-        if not ref or book not in books:
-            continue
-        for i, side in enumerate(OUTCOMES):
-            o, p = books[book][i], ref["p"][i]
-            if p < MIN_CHANCE or o > ref["avg"][i] * MAX_ABOVE_AVG:
+    for fid, f in fixtures.items():
+        for mid, m in markets.items():
+            mine, ref = soft.get(fid, {}).get(mid), sharp.get(fid, {}).get(mid)
+            if not mine or not ref:
                 continue
-            legs.append({"event": e["id"], "league": e["sport_key"], "kickoff": e["commence_time"],
-                         "home": e["home_team"], "away": e["away_team"], "side": side, "odds": o,
-                         "chance": round(p, 4), "edge": round(o * p - 1, 4), "sharp": ref["sharp"]})
+            for oid, p in fair_market(ref, list(m["outcomes"])).items():
+                o = mine.get(oid)
+                if not o or o < MIN_ODDS or p < MIN_CHANCE or o * p - 1 > MAX_EDGE:
+                    continue
+                legs.append({**f, "event": fid, "market": mid, "outcome": oid, "type": m["kind"][0],
+                             "label": label(m, m["outcomes"][oid], f["home"], f["away"]), "odds": o,
+                             "chance": round(p, 4), "edge": round(o * p - 1, 4)})
     return sorted(legs, key=lambda x: -x["edge"])
+
+
+def shortlist(legs, size=16, per_match=2):
+    out, seen = [], {}
+    for x in legs:
+        if seen.get(x["event"], 0) < per_match:
+            seen[x["event"]] = seen.get(x["event"], 0) + 1
+            out.append(x)
+        if len(out) == size:
+            break
+    return out
 
 
 def search(legs):
     out = {}
     for k in (2, 3, 4):
-        for combo in combinations(legs[:14], k):
-            if len({x["event"] for x in combo}) < k:
+        for combo in combinations(shortlist(legs), k):
+            if len({x["event"] for x in combo}) < k:   # one leg per match: same-match bets affect each other
                 continue
             o = p = 1.0
             for x in combo:
@@ -74,54 +98,31 @@ def search(legs):
                 p *= x["chance"]
             for name, lo, hi in TARGETS:
                 if lo <= o <= hi and (name not in out or o * p > out[name]["odds"] * out[name]["chance"]):
-                    out[name] = {"target": name, "odds": o, "chance": p, "legs": list(combo)}
+                    out[name] = {"target": name, "odds": o, "chance": p, "legs": [dict(x) for x in combo]}
     return out
 
 
-def slips_for(events, book):
-    """Best slip per target. Prefer one that passes the value test, else the least bad one."""
-    legs = candidates(events, book)
+def make_slips(legs):
     strict, loose = search([x for x in legs if x["edge"] >= 0]), search(legs)
-    out = {}
+    out = []
     for name, _, _ in TARGETS:
         s = strict.get(name)
         ok = bool(s and s["odds"] * s["chance"] - 1 >= MIN_SLIP_EDGE)
         s = s if ok else loose.get(name)
         if s:
-            out[name] = {**s, "book": book, "value": ok, "edge": round(s["odds"] * s["chance"] - 1, 4),
-                         "odds": round(s["odds"], 2), "chance": round(s["chance"], 4)}
+            out.append({**s, "value": ok, "edge": round(s["odds"] * s["chance"] - 1, 4), "odds": round(s["odds"], 2),
+                        "chance": round(s["chance"], 4), "status": "open"})
     return out
 
 
-def headline(by_book):
-    """Best slip for each target across bookmakers. Every slip stays at one bookmaker."""
-    out = []
-    for name, _, _ in TARGETS:
-        c = [s[name] for s in by_book.values() if name in s]
-        if c:
-            out.append(max(c, key=lambda x: (x["value"], x["edge"])))
-    return out
-
-
-def settle(slip, results, now_iso, void_after):
-    """results: {event id: 'home'|'draw'|'away'}. A match with no score after void_after counts as void."""
-    odds, done = 1.0, True
-    for leg in slip["legs"]:
-        r = results.get(leg["event"]) or leg.get("result")
-        if not r and void_after(leg["kickoff"], now_iso):
-            r = "void"
-        if r:
-            leg["result"] = r
-        if not r:
-            done = False
-        elif r == "void":
-            continue
-        elif r != leg["side"]:
-            slip.update(status="lost", returned=0.0)
-            return slip
-        else:
-            odds *= leg["odds"]
-    if done:
-        void = all(x["result"] == "void" for x in slip["legs"])
-        slip.update(status="void" if void else "won", returned=round(odds, 2))
+def settle(slip):
+    """Uses each leg's result: won, lost or void. A void leg drops out, as it does at a bookmaker."""
+    r = [x.get("result") for x in slip["legs"]]
+    if "lost" in r:
+        slip.update(status="lost", returned=0.0)
+    elif all(r):
+        odds = 1.0
+        for x in slip["legs"]:
+            odds *= x["odds"] if x["result"] == "won" else 1
+        slip.update(status="void" if set(r) == {"void"} else "won", returned=round(odds, 2))
     return slip

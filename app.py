@@ -3,49 +3,51 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import streamlit as st
-from update import LEAGUES, MY_BOOKS
+from engine import MIN_SLIP_EDGE, TYPES
 
 st.set_page_config(page_title="Three Slips", page_icon="⚽", layout="wide")
 f = Path(__file__).parent / "data" / "slips.json"
-weeks = json.loads(f.read_text())["weeks"] if f.exists() else []
+weeks = [w for w in (json.loads(f.read_text())["weeks"] if f.exists() else []) if w.get("v") == 2]
 when = lambda s, fmt="%a %b %d, %H:%M": datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(ZoneInfo("America/Toronto")).strftime(fmt)
-name = lambda x: "Draw" if x["side"] == "draw" else f"{x[x['side']]} to win"
+money = lambda v: f"{'−' if v < 0 else '+'}\\${abs(v):.2f}"
 
 
-def card(s):
+def card(s, made):
     with st.container(border=True):
         st.subheader(f"{s['target']} slip at {s['odds']:.2f}")
         if s["value"]:
             st.success("Passes the value test")
         else:
-            st.warning("For fun only. No value found.")
-        st.write(f"All legs at **{MY_BOOKS.get(s['book'], s['book'])}**")
+            st.warning("For fun only. Not enough value.")
         for x in s["legs"]:
-            r = x.get("result")
-            mark = "" if not r else " (void)" if r == "void" else " (won)" if r == x["side"] else " (lost)"
-            st.markdown(f"**{name(x)}** at {x['odds']:.2f}{mark}  \n{x['home']} v {x['away']}  \n{LEAGUES.get(x['league'], '')}, {when(x['kickoff'])}")
+            mark = f" ({x['result']})" if x.get("result") else ""
+            st.markdown(f"**{x['label']}** at {x['odds']:.2f}{mark}  \n{x['home']} v {x['away']}  \n{x['league']}, {when(x['kickoff'])}  \nFair price {1 / x['chance']:.2f}")
         st.write(f"Chance it lands: **1 in {1 / s['chance']:.1f}**")
-        st.write(f"Expected return per \\$100: **{'+' if s['edge'] >= 0 else '−'}\\${abs(s['edge']) * 100:.2f}**")
+        st.write(f"Expected return per \\$100: **{money(s['edge'] * 100)}**")
+        st.write(f"Worth it only at **{(1 + MIN_SLIP_EDGE) / s['chance']:.2f} or higher** on your bet365 slip.")
+        mine = st.number_input("Total odds bet365 shows you", min_value=1.01, value=None, step=0.05, placeholder="e.g. 4.60", key=f"{made}{s['target']}")
+        if mine:
+            e = mine * s["chance"] - 1
+            st.write(f"At {mine:.2f}, expected return is **{money(e * 100)}** per \\$100. " + ("Passes." if e >= MIN_SLIP_EDGE else "Doesn't pass."))
 
 
-st.title("Three slips a week")
+st.title("Three slips a week, priced at bet365")
 now, rec, how = st.tabs(["This week", "Record", "How it works"])
 with now:
     if not weeks:
-        st.info("The first slips appear after Friday's update.")
+        st.info("The first bet365 slips appear after the next update.")
     else:
         w = weeks[0]
-        st.caption(f"Made {when(w['made'])} Toronto time from {w['matches']} matches. Check the odds and team news before betting. If a price has dropped, skip the slip.")
-        have = [b for b in MY_BOOKS if b in w.get("books", {})]
-        pick = st.selectbox("Bookmaker", ["Best this week"] + [MY_BOOKS[b] for b in have])
-        show = w["slips"] if pick == "Best this week" else w["books"][next(b for b in have if MY_BOOKS[b] == pick)]
-        if not show:
-            st.info("No slips fit this week.")
-        elif not any(s["value"] for s in show):
-            st.write("**Nothing passes the value test here, so the best bet is no bet.** That is normal: in testing, only about one week in four since 2019 had a slip that passed.")
-        for col, s in zip(st.columns(3), show):
+        st.caption(f"Made {when(w['made'])} Toronto time. Compared {w['compared']} bet365 prices across {w['matches']} matches. Ontario prices can differ, so check yours, and the team news, before betting.")
+        if not any(s["value"] for s in w["slips"]):
+            st.write("**Nothing passes the value test this week, so the best bet is no bet.** That is normal.")
+        for col, s in zip(st.columns(3), w["slips"]):
             with col:
-                card(s)
+                card(s, w["made"])
+        if w.get("best"):
+            st.subheader("Best single prices this week")
+            st.dataframe([{"Bet": x["label"], "Match": f"{x['home']} v {x['away']}", "Type": TYPES[x["type"]], "bet365": f"{x['odds']:.2f}",
+                           "Fair price": f"{1 / x['chance']:.2f}", "Return per $100": f"+${x['edge'] * 100:.2f}"} for x in w["best"]], hide_index=True, width="stretch")
 with rec:
     slips = [s for w in weeks for s in w["slips"]]
     for title, group in (("Slips that passed the value test", [s for s in slips if s["value"]]), ("For-fun slips", [s for s in slips if not s["value"]])):
@@ -59,21 +61,32 @@ with rec:
         a.metric("Won", f"{sum(s['status'] == 'won' for s in done)} of {len(done)}")
         b.metric("Wins expected", f"{sum(s['chance'] for s in done):.1f}")
         c.metric("Profit at $10 a slip", f"{'−' if profit < 0 else ''}${abs(profit) * 10:.2f}")
-    late = [x for s in slips for x in s["legs"] if "late_chance" in x]
-    if late:
-        st.write(f"**Price check:** {sum(x['odds'] * x['late_chance'] > 1 for x in late)} of {len(late)} legs still beat the fair price at the last look before kickoff. This shows whether the method works sooner than wins and losses do.")
+    legs = list({(x["event"], x["market"], x["outcome"]): x for s in slips for x in s["legs"]}.values())
+    rows = []
+    for t, name in TYPES.items():
+        d = [x for x in legs if x["type"] == t and x.get("result") in ("won", "lost")]
+        late = [x for x in legs if x["type"] == t and "late_chance" in x]
+        if d or late:
+            rows.append({"Bet type": name, "Legs settled": len(d), "Won": sum(x["result"] == "won" for x in d), "Wins expected": f"{sum(x['chance'] for x in d):.1f}",
+                         "Still good value before kickoff": f"{sum(x['odds'] * x['late_chance'] > 1 for x in late)} of {len(late)}"})
+    if rows:
+        st.subheader("By bet type")
+        st.write("The last column shows whether a bet type is worth keeping sooner than wins and losses do.")
+        st.dataframe(rows, hide_index=True, width="stretch")
     for w in weeks:
         for s in w["slips"]:
-            st.write(f"{when(w['made'], '%b %d')}: {s['target']} at {s['odds']:.2f}, {s['status']}. " + "; ".join(name(x) for x in s["legs"]))
+            st.write(f"{when(w['made'], '%b %d')}: {s['target']} at {s['odds']:.2f}, {s['status']}. " + "; ".join(x["label"] for x in s["legs"]))
 with how:
     st.markdown("""
-- **Fair chance** comes from Pinnacle's odds with its margin removed. Its prices are among the most accurate, and in testing nothing we added improved on the market, including form, home advantage, rest and head-to-head.
-- **A leg has value** when your bookmaker pays more than that fair chance deserves.
-- **Every slip stays at one bookmaker,** because that is the only way to place a parlay.
+- **Fair price** comes from Pinnacle's odds with its margin removed. Its prices are among the most accurate.
+- **Bet types compared:** match result, match goals, both teams to score, team goals, match corners and team corners.
+- **A leg has value** when bet365 pays more than the fair price. A gap over 8% is ignored, because it is usually a wrong or old price.
+- **One leg per match,** because bets in the same match affect each other.
 - **A slip passes** when no leg is below fair price and the whole slip is at least 3% in your favour.
-- **Only match-winner bets** are used, because those are what was tested.
 
-**What to expect:** measured against closing odds since 2019, passing slips were worth about +\\$1.30 per \\$100, give or take \\$1.90. Playing three slips every week regardless was worth about −\\$0.20. The test used three large UK and European bookmakers, so results with Ontario ones may differ. Treat this as break-even fun, not income.
+**What was tested:** bet365's match result and over/under 2.5 goals prices, from 2019 to 2025. Measured against closing odds, slips that passed were worth about +\\$1.90 per \\$100, give or take \\$3.10, and turned up in 45 of 240 weeks. Three slips every week regardless were worth about −\\$0.40. Neither is a proven profit.
+
+**What wasn't:** team goals, both teams to score and corners, because no past odds were available. The Record tab tracks each type so we can find out.
 
 **Staking:** the same small amount each time. Never raise it to win back losses.
 """)
