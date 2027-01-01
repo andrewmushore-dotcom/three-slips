@@ -1,0 +1,9 @@
+[theme]
+base = "light"
+primaryColor = "#7b1535"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#fdf3ec"
+textColor = "#0a2f39"
+linkColor = "#7b1535"
+borderColor = "#b9c6ca"
+baseRadius = "none"
