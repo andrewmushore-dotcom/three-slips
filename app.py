@@ -36,6 +36,11 @@ CSS = """@import url("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght
 .ts{font:400 16px/1.55 Archivo,system-ui,sans-serif;color:var(--ink)}.ts p{margin:0;max-width:70ch}
 .ts .big{font:800 46px/1 Archivo,"Arial Narrow",sans-serif;font-stretch:75%;letter-spacing:-.01em;display:block;white-space:nowrap}
 .ts h2{font-size:30px!important;line-height:1.1;color:var(--petrol);margin:0;padding:0}
+[data-testid=stElementContainer]:has(.ts-top){position:relative;z-index:3}
+[data-testid=stElementContainer]:has(.ts-slim){position:sticky;top:0;z-index:2;margin-top:calc(-56px - 1rem)}
+.ts-slim{height:56px;display:flex;align-items:center;gap:18px;background:var(--claret);color:var(--apricot);box-shadow:0 0 0 100vmax var(--claret);clip-path:inset(0 -100vmax)}
+.ts-slim .logo{height:38px;display:block}.ts-slim span{font:600 15px/1.2 Archivo,system-ui,sans-serif}
+@media(max-width:700px){.ts-slim span{display:none}}
 .ts-note{border:3px solid var(--petrol);color:var(--petrol);padding:18px 22px;font:700 18px/1.4 Archivo,system-ui,sans-serif}
 .ts-score{background:var(--claret);color:var(--apricot);display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:22px 28px;padding:26px 30px;font-weight:500}
 .ts-tab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.ts-tab th{text-align:right;font-weight:600;font-size:14px;line-height:1.3;color:#48626a;padding:8px 12px;border:0;border-bottom:3px solid var(--petrol);vertical-align:bottom}.ts-tab td{text-align:right;padding:13px 12px;border:0;border-bottom:1px solid #b9c6ca}.ts-tab td:first-child{font:800 24px/1.1 Archivo,"Arial Narrow",sans-serif;font-stretch:75%;color:var(--petrol)}.ts-tab :is(th,td):first-child{text-align:left;padding-left:0}
@@ -103,6 +108,7 @@ if settled:
     t = totals(settled)
     so_far = f"<p><b>Record so far:</b> {t['won']} of {plural(len(settled), 'slip')} won, {cash(t['profit'])} at ${STAKE} a slip. Details are in the Record tab.</p>"
 st.html(f"<div class='ts-top'><div>{LOGO}<h1>Three slips a week, priced at bet365</h1></div>{so_far}</div>")
+st.html(f"<div class='ts-slim' aria-hidden='true'>{LOGO}<span>Three slips a week, priced at bet365</span></div>")
 now, rec, how = st.tabs(["This week", "Record", "How it works"])
 with now:
     if not weeks:
