@@ -15,12 +15,12 @@ CSS = """@import url("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght
 .stApp,.stApp p,.stApp li,.stApp label,.stApp input,.stApp button{font-family:Archivo,system-ui,sans-serif}
 .stApp h1,.stApp h2,.stApp h3,.stMetric [data-testid=stMetricValue],.stMetric [data-testid=stMetricValue] *{font-family:Archivo,"Arial Narrow",sans-serif!important;font-stretch:75%;font-weight:800!important;letter-spacing:-.005em}
 .stApp h3{color:var(--petrol);font-size:28px}
-[data-testid=stHeader]{background:transparent}[data-testid=stHeader] *{color:var(--apricot)}[data-testid=stCaptionContainer],[data-testid=stCaptionContainer] p{color:#48626a!important;opacity:1}
+[data-testid=stHeader]{background:transparent}[data-testid=stHeader] *{color:var(--apricot)}[data-testid=stToolbarActionButtonIcon]{filter:brightness(0) invert(1) sepia(1) saturate(2.2) hue-rotate(-28deg)}[data-testid=stCaptionContainer],[data-testid=stCaptionContainer] p{color:#48626a!important;opacity:1}
 [data-testid=stMainBlockContainer]{padding-top:0;max-width:1240px}
 [data-testid=stMain]{overflow-x:clip}
 .ts-top{background:var(--claret);color:var(--apricot);box-shadow:0 0 0 100vmax var(--claret);clip-path:inset(0 -100vmax -1px);padding:52px 0 28px}
-.ts-top .logo{width:min(300px,70vw);display:block}
-.ts-top h1{font-size:clamp(28px,4vw,40px)!important;line-height:1.05;margin:26px 0 0;padding:0;color:var(--apricot)}
+.ts-top>div{display:flex;flex-wrap:wrap;gap:22px 48px;align-items:flex-end;justify-content:space-between}.ts-top .logo{width:min(270px,66vw);display:block}
+.ts-top h1{font-size:clamp(28px,4vw,40px)!important;line-height:1.05;margin:0;padding:0 0 6px;color:var(--apricot)}
 .ts-top p{margin:10px 0 0;font-size:17px;line-height:1.5}
 .stMetric [data-testid=stMetricValue]{font-size:42px;color:var(--petrol)}
 .stTabs button[role=tab] p{font-size:17px;font-weight:600}
@@ -32,7 +32,27 @@ CSS = """@import url("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght
 .ts-slip .hd strong{font:800 58px/1 Archivo,"Arial Narrow",sans-serif;font-stretch:75%;letter-spacing:-.01em}
 .ts-slip .leg{margin-bottom:16px;font-size:14px;line-height:1.45;font-weight:500}
 .ts-slip .leg b{display:flex;justify-content:space-between;gap:12px;font-size:17px;line-height:1.35;font-weight:700;font-variant-numeric:tabular-nums}
-.ts-slip .ft{border-top:1px solid;padding-top:12px}.ts-slip .ft div{margin-top:4px}"""
+.ts-slip .ft{border-top:1px solid;padding-top:12px}.ts-slip .ft div{margin-top:4px}
+.ts{font:400 16px/1.55 Archivo,system-ui,sans-serif;color:var(--ink)}.ts p{margin:0;max-width:70ch}
+.ts .big{font:800 46px/1 Archivo,"Arial Narrow",sans-serif;font-stretch:75%;letter-spacing:-.01em;display:block;white-space:nowrap}
+.ts h2{font-size:30px!important;line-height:1.1;color:var(--petrol);margin:0;padding:0}
+.ts-note{border:3px solid var(--petrol);color:var(--petrol);padding:18px 22px;font:700 18px/1.4 Archivo,system-ui,sans-serif}
+.ts-score{background:var(--claret);color:var(--apricot);display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:22px 28px;padding:26px 30px;font-weight:500}
+.ts-tab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.ts-tab th{text-align:right;font-weight:600;font-size:14px;line-height:1.3;color:#48626a;padding:8px 12px;border:0;border-bottom:3px solid var(--petrol);vertical-align:bottom}.ts-tab td{text-align:right;padding:13px 12px;border:0;border-bottom:1px solid #b9c6ca}.ts-tab td:first-child{font:800 24px/1.1 Archivo,"Arial Narrow",sans-serif;font-stretch:75%;color:var(--petrol)}.ts-tab :is(th,td):first-child{text-align:left;padding-left:0}
+.ts-row{display:grid;grid-template-columns:136px minmax(0,1fr) 124px;margin-bottom:14px;background:#fdf3ec}
+.ts-row .st{background:var(--petrol);color:#fff;padding:16px 18px;font-size:14px;font-weight:600;line-height:1.35;-webkit-mask:radial-gradient(circle 9px at 100% 50%,#0000 98%,#000);mask:radial-gradient(circle 9px at 100% 50%,#0000 98%,#000);display:flex;flex-direction:column;justify-content:center}
+.ts-row .st .big{font-size:40px;margin:3px 0 5px}.ts-row.fun .st{-webkit-mask:none;mask:none;background:#fff;color:var(--petrol);box-shadow:inset 0 0 0 3px var(--petrol)}
+.ts-row .lg{padding:14px 20px;display:grid;gap:9px;align-content:center;font-size:14px;line-height:1.4}.ts-row .lg b{display:block;font-size:16px}.ts-row .lg time{color:#48626a}
+.ts-row .rs{padding:14px 18px 14px 0;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:7px;font-weight:700;font-variant-numeric:tabular-nums}
+.ts-tag{border:2px solid var(--petrol);color:var(--petrol);background:#fff;padding:6px 10px;font-size:14px;line-height:1.1;font-weight:700}.ts-tag.won{background:var(--petrol);color:#fff}.ts-tag.open{border-style:dashed}
+.ts-how{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px 56px;align-items:start;padding-top:10px}
+.ts-rules{display:grid}.ts-rules div{padding:15px 0;border-top:1px solid #b9c6ca}.ts-rules div:first-child{border-top:3px solid var(--petrol)}.ts-rules b{display:block;font:800 23px/1.15 Archivo,"Arial Narrow",sans-serif;font-stretch:75%;color:var(--petrol);margin-bottom:3px}
+.ts-eg{background:#fdf3ec;padding:26px 28px;display:grid;gap:16px}.ts-eg .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 15px;font-weight:600;white-space:nowrap}.ts-eg .bar b{font:800 30px/1 Archivo,"Arial Narrow",sans-serif;font-stretch:75%}.ts-eg .f{border:3px solid var(--petrol);color:var(--petrol);background:#fff}.ts-eg .m{background:var(--petrol);color:#fff}
+.ts-key{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ts-key span{padding:18px 14px;font-weight:700;text-align:center;line-height:1.3;background:var(--petrol);color:#fff;border:3px solid var(--petrol)}.ts-key span+span{background:#fff;color:var(--petrol)}
+.ts-test{background:var(--petrol);color:#fff;padding:32px 34px;margin-top:40px;display:grid;gap:22px}.ts-test h2{color:#fff}.ts-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:20px 32px;font-weight:500;line-height:1.4}.ts-nums .big{font-size:56px;color:var(--apricot);margin-bottom:5px}
+.ts-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px 56px;margin-top:36px}.ts-two>div{border-top:3px solid var(--petrol);padding-top:14px;display:grid;gap:8px}
+@media(max-width:700px){.ts-how{grid-template-columns:minmax(0,1fr)}.ts-row{grid-template-columns:104px minmax(0,1fr)}.ts-row .st{grid-row:1/3;padding:14px 12px}.ts-row .st .big{font-size:32px}.ts-row .lg{padding:14px 14px 8px}.ts-row .rs{flex-direction:row;justify-content:flex-start;align-items:center;padding:0 14px 14px}.ts-score{grid-template-columns:1fr 1fr;padding:22px 20px}.ts .big{font-size:36px}.ts-test{padding:26px 20px}.ts-eg{padding:22px 18px}
+.ts-tab thead{display:none}.ts-tab tr{display:grid;border-bottom:1px solid #b9c6ca;padding:12px 0}.ts-tab td{display:flex;justify-content:space-between;gap:16px;padding:3px 0;border:0}.ts-tab td:not(:first-child)::before{content:attr(data-l);color:#48626a;text-align:left}}"""
 st.set_page_config(page_title="Three Slips", page_icon=ICON, layout="wide")
 st.html(f"<style>{CSS}</style>")
 f = Path(__file__).parent / "data" / "slips.json"
@@ -60,6 +80,16 @@ ended = lambda s: max(x["kickoff"] for x in s["legs"])
 slips = [{**s, "made": w["made"]} for w in weeks for s in w["slips"]]
 
 
+def show(body):
+    st.html(f"<div class='ts'>{body}</div>")
+
+
+def table(rows):
+    cell = lambda k, v: f"<td data-l='{escape(k)}'>{escape(str(v))}</td>"
+    show("<table class='ts-tab'><thead><tr>" + "".join(f"<th>{escape(k)}</th>" for k in rows[0]) + "</tr></thead><tbody>" +
+         "".join("<tr>" + "".join(cell(k, v) for k, v in row.items()) + "</tr>" for row in rows) + "</tbody></table>")
+
+
 def totals(done):
     profit = sum(s["returned"] - 1 for s in done) * STAKE
     spread = sum(s["chance"] * (1 - s["chance"]) * s["odds"] ** 2 for s in done) ** 0.5
@@ -72,11 +102,11 @@ settled = [s for s in slips if s["status"] in ("won", "lost")]
 if settled:
     t = totals(settled)
     so_far = f"<p><b>Record so far:</b> {t['won']} of {plural(len(settled), 'slip')} won, {cash(t['profit'])} at ${STAKE} a slip. Details are in the Record tab.</p>"
-st.html(f"<div class='ts-top'>{LOGO}<h1>Three slips a week, priced at bet365</h1>{so_far}</div>")
+st.html(f"<div class='ts-top'><div>{LOGO}<h1>Three slips a week, priced at bet365</h1></div>{so_far}</div>")
 now, rec, how = st.tabs(["This week", "Record", "How it works"])
 with now:
     if not weeks:
-        st.info("The first bet365 slips appear after the next update.")
+        show("<div class='ts-note'>The first bet365 slips appear after the next update.</div>")
     else:
         w = weeks[0]
         st.caption(f"Made {when(w['made'])} Toronto time. Compared {w['compared']} bet365 prices across {w['matches']} matches. Ontario prices can differ, so check yours, and the team news, before betting.")
@@ -92,21 +122,18 @@ with now:
 with rec:
     st.write("Every slip is saved when it's made and never changed. Results are filled in automatically after the matches.")
     if not slips:
-        st.info("The record starts with the first slips.")
+        show("<div class='ts-note'>The record starts with the first slips.</div>")
     else:
         view = st.radio("Show", ["All slips", "Passed the value test", "For fun only"], horizontal=True)
         group = [s for s in slips if view == "All slips" or s["value"] == (view == "Passed the value test")]
         done = sorted((s for s in group if s["status"] in ("won", "lost")), key=ended)
         waiting = sum(s["status"] == "open" for s in group)
         if not done:
-            st.info(f"No results yet. {plural(waiting, 'slip')} waiting.")
+            show(f"<div class='ts-score' style='display:block'><span class='big'>No results yet.</span><div style='margin-top:8px'>{plural(waiting, 'slip')} waiting.</div></div>")
         else:
             t = totals(done)
-            a, b, c, d = st.columns(4)
-            a.metric(f"Profit at ${STAKE} a slip", cash(t["profit"]))
-            b.metric("Return per $100 staked", cash(t["roi"]))
-            c.metric("Slips won", f"{t['won']} of {len(done)}")
-            d.metric("Wins expected", f"{t['expected']:.1f}")
+            show("<div class='ts-score'>" + "".join(f"<div><span class='big'>{v}</span>{k}</div>" for k, v in (
+                (f"Profit at ${STAKE} a slip", cash(t["profit"])), ("Return per $100 staked", cash(t["roi"])), ("Slips won", f"{t['won']} of {len(done)}"), ("Wins expected", f"{t['expected']:.1f}"))) + "</div>")
             st.write(f"{plural(waiting, 'slip')} still waiting. Luck alone could easily move the profit by about **\\${t['luck']:.0f}** either way after this many slips, so " +
                      ("it's **too early to judge**." if abs(t["profit"]) < t["luck"] else "this result is **bigger than luck usually explains**."))
             run, line = 0, []
@@ -128,7 +155,7 @@ with rec:
                 if g:
                     t = totals(g)
                     rows.append({"Target": name, "Settled": len(g), "Won": t["won"], "Wins expected": f"{t['expected']:.1f}", "Profit": cash(t["profit"])})
-            st.dataframe(rows, hide_index=True, width="stretch")
+            table(rows)
         legs = list({(x["event"], x["market"], x["outcome"]): x for s in group for x in s["legs"]}.values())
         rows = []
         for t, name in TYPES.items():
@@ -140,25 +167,30 @@ with rec:
         if rows:
             st.subheader("By bet type")
             st.write("The last column is the best early sign. If most legs of a type are no longer good value by kickoff, the tips for that type aren't working, even if some have won.")
-            st.dataframe(rows, hide_index=True, width="stretch")
+            table(rows)
         st.subheader("Every slip")
         mark = {"won": "✓ ", "lost": "✗ ", "void": "(void) "}
-        st.dataframe([{"Made": when(s["made"], "%b %d, %Y"), "Target": s["target"], "Odds": f"{s['odds']:.2f}", "Test": "Passed" if s["value"] else "For fun",
-                       "Result": {"open": "Waiting", "void": "Void"}.get(s["status"], s["status"].capitalize()), "Profit": cash((s["returned"] - 1) * STAKE) if s["status"] in ("won", "lost") else "",
-                       "Legs": "; ".join(f"{mark.get(x.get('result'), '')}{x['label']} ({x['home']} v {x['away']})" for x in s["legs"])} for s in group], hide_index=True, width="stretch")
+        show("".join(f"""<div class="ts-row {'' if s['value'] else 'fun'}"><div class="st">{s['target']} slip<span class="big">{s['odds']:.2f}</span>{'Passed' if s['value'] else 'For fun'}</div>
+<div class="lg"><time>{when(s['made'], '%b %d, %Y')}</time>{''.join(f"<div><b>{mark.get(x.get('result'), '')}{escape(x['label'])}</b>{escape(x['home'])} v {escape(x['away'])}</div>" for x in s['legs'])}</div>
+<div class="rs"><span class="ts-tag {s['status']}">{ {'open': 'Waiting', 'void': 'Void', 'won': '✓ Won', 'lost': '✗ Lost'}[s['status']]}</span>{cash((s['returned'] - 1) * STAKE) if s['status'] in ('won', 'lost') else ''}</div></div>""" for s in group))
 with how:
-    st.markdown("""
-- **Fair price** comes from Pinnacle's odds with its margin removed. Its prices are among the most accurate.
-- **Bet types compared:** match result, match goals, both teams to score, team goals, match corners and team corners.
-- **A leg has value** when bet365 pays more than the fair price. A gap over 8% is ignored, because it is usually a wrong or old price.
-- **One leg per match,** because bets in the same match affect each other.
-- **A slip passes** when no leg is below fair price and the whole slip is at least 3% in your favour.
-
-**What was tested:** bet365's match result and over/under 2.5 goals prices, from 2019 to 2025. Measured against closing odds, slips that passed were worth about +\\$1.90 per \\$100, give or take \\$3.10, and turned up in 45 of 240 weeks. Three slips every week regardless were worth about −\\$0.40. Neither is a proven profit.
-
-**What wasn't:** team goals, both teams to score and corners, because no past odds were available. The Record tab tracks each type so we can find out.
-
-**Staking:** the same small amount each time. Never raise it to win back losses.
-""")
+    rules = (("Fair price", "Comes from Pinnacle's odds with its margin removed. Its prices are among the most accurate."),
+             ("Bet types compared", "Match result, match goals, both teams to score, team goals, match corners and team corners."),
+             ("A leg has value", "When bet365 pays more than the fair price. A gap over 8% is ignored, because it is usually a wrong or old price."),
+             ("One leg per match", "Bets in the same match affect each other."),
+             ("A slip passes", "When no leg is below fair price and the whole slip is at least 3% in your favour."))
+    example = ""
+    if weeks and (weeks[0].get("best") or weeks[0]["slips"]):
+        x = (weeks[0].get("best") or weeks[0]["slips"][0]["legs"])[0]
+        good, best = 1 / x["chance"], max(x["odds"], 1 / x["chance"])
+        example = f"""<div><h2>An example from this week</h2><p style="margin-top:6px">{escape(x['label'])}, {escape(x['home'])} v {escape(x['away'])}</p></div>
+<div style="display:grid;gap:8px"><div class="bar f" style="width:{good / best * 100:.0f}%">Fair price <b>{good:.2f}</b></div><div class="bar m" style="width:{x['odds'] / best * 100:.0f}%">bet365 pays <b>{x['odds']:.2f}</b></div></div>
+<p>That gap is worth <b>{cash(x['edge'] * 100)}</b> per $100, if the fair price is right.</p>"""
+    show(f"""<div class="ts-how"><div class="ts-rules">{''.join(f'<div><b>{k}</b>{v}</div>' for k, v in rules)}</div>
+<div class="ts-eg">{example}<h2>Reading the slips</h2><div class="ts-key"><span>Solid: passes the value test</span><span>Outlined: for fun only</span></div></div></div>
+<div class="ts-test"><h2>What was tested</h2><p>bet365's match result and over/under 2.5 goals prices, from 2019 to 2025, measured against closing odds.</p>
+<div class="ts-nums"><div><span class="big">+$1.90</span>per $100 for slips that passed, give or take $3.10</div><div><span class="big">45 of 240</span>weeks had a slip that passed</div><div><span class="big">−$0.40</span>per $100 for three slips every week regardless</div></div><p><b>Neither result is a proven profit.</b></p></div>
+<div class="ts-two"><div><h2>What wasn't</h2><p>Team goals, both teams to score and corners, because no past odds were available. The Record tab tracks each type so we can find out.</p></div>
+<div><h2>Staking</h2><p>The same small amount each time. Never raise it to win back losses.</p></div></div>""")
 st.divider()
 st.caption("For adults of legal betting age (19 in Ontario). If betting stops being fun, ConnexOntario is free at any hour: 1-866-531-2600.")
