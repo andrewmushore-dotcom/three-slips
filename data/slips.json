@@ -23,7 +23,8 @@
        "label": "Venezia FC under 3.5 corners",
        "odds": 2.37,
        "chance": 0.4421,
-       "edge": 0.0478
+       "edge": 0.0478,
+       "result": "won"
       },
       {
        "home": "AC Monza",
@@ -37,7 +38,8 @@
        "label": "Under 8.5 corners",
        "odds": 2.1,
        "chance": 0.4941,
-       "edge": 0.0377
+       "edge": 0.0377,
+       "late_chance": 0.5234
       }
      ],
      "value": true,
@@ -61,7 +63,8 @@
        "label": "Under 9.5 corners",
        "odds": 2.5,
        "chance": 0.4188,
-       "edge": 0.0469
+       "edge": 0.0469,
+       "late_chance": 0.4188
       },
       {
        "home": "AS Roma",
@@ -99,7 +102,8 @@
        "label": "Tottenham Hotspur to win",
        "odds": 5.3,
        "chance": 0.2019,
-       "edge": 0.0699
+       "edge": 0.0699,
+       "late_chance": 0.198
       },
       {
        "home": "ACF Fiorentina",
@@ -113,12 +117,14 @@
        "label": "Under 9.5 corners",
        "odds": 2.2,
        "chance": 0.4656,
-       "edge": 0.0244
+       "edge": 0.0244,
+       "result": "lost"
       }
      ],
      "value": true,
      "edge": 0.0961,
-     "status": "open"
+     "status": "lost",
+     "returned": 0.0
     }
    ],
    "best": [
@@ -315,7 +321,8 @@
        "label": "ESTAC Troyes over 4.5 corners",
        "odds": 2.1,
        "chance": 0.5045,
-       "edge": 0.0594
+       "edge": 0.0594,
+       "late_chance": 0.5238
       },
       {
        "home": "Espanyol Barcelona",
@@ -329,7 +336,8 @@
        "label": "Espanyol Barcelona under 3.5 corners",
        "odds": 2.0,
        "chance": 0.5292,
-       "edge": 0.0583
+       "edge": 0.0583,
+       "late_chance": 0.5327
       }
      ],
      "value": true,
@@ -367,7 +375,8 @@
        "label": "ESTAC Troyes over 4.5 corners",
        "odds": 2.1,
        "chance": 0.5045,
-       "edge": 0.0594
+       "edge": 0.0594,
+       "late_chance": 0.5238
       },
       {
        "home": "Espanyol Barcelona",
@@ -381,7 +390,8 @@
        "label": "Espanyol Barcelona under 3.5 corners",
        "odds": 2.0,
        "chance": 0.5292,
-       "edge": 0.0583
+       "edge": 0.0583,
+       "late_chance": 0.5327
       }
      ],
      "value": true,
@@ -419,7 +429,8 @@
        "label": "Espanyol Barcelona under 3.5 corners",
        "odds": 2.0,
        "chance": 0.5292,
-       "edge": 0.0583
+       "edge": 0.0583,
+       "late_chance": 0.5327
       },
       {
        "home": "ESTAC Troyes",
@@ -433,7 +444,8 @@
        "label": "ESTAC Troyes to win",
        "odds": 3.9,
        "chance": 0.2671,
-       "edge": 0.0416
+       "edge": 0.0416,
+       "late_chance": 0.2616
       }
      ],
      "value": true,
